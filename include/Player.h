@@ -20,7 +20,7 @@ struct Position_t {
 };
 
 struct Info_t {
-    u32 id = 0;
+    i32 id = 0;
     i32 teamId = 0;
     i16 leagueId = 0;
     char firstName[32] = {};

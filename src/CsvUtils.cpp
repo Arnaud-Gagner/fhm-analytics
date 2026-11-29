@@ -7,25 +7,36 @@
 
 namespace
 {
-    bool teamLine(char* buffer, i32& teamId, i16& leagueId)
+    bool teamLine(char* buffer, char* fields[18])
     {
-        char* text = buffer;
-        int cnt = 0;
+        fields[0] = buffer;
+        size_t fieldIndex = 0;
+
         for (size_t i = 0; i < 512; ++i) {
-            if (buffer[i] == ';') {
+            if (buffer[i] == '\n' || buffer[i] == '\0') {
                 buffer[i] = '\0';
-                if (cnt == 0) {
-                    teamId = std::atoi(text);
-                    cnt++;
-                    text = &buffer[i + 1];
-                }
-                else {
-                    leagueId = std::atoi(text);
-                    return true;
-                }
+                return fieldIndex == 17;
+            }
+            if (buffer[i] == ';' && fieldIndex <= 16) {
+                buffer[i] = '\0';
+                fieldIndex++;
+                fields[fieldIndex] = &buffer[i + 1];
+            }
+            else if (buffer[i] == ';' && fieldIndex > 17) {
+                buffer[i] = '\0';
+                return false;
             }
         }
         return true;
+    }
+
+    void deserializeTeam(Team_t& team, char* fields[18])
+    {
+        team.id = atoi(fields[0]);
+        team.leagueId = atoi(fields[1]);
+        strncpy(team.city, fields[2], sizeof(team.city) - 1);
+        strncpy(team.name, fields[3], sizeof(team.name) - 1);
+        strncpy(team.abbreviation, fields[4], sizeof(team.abbreviation) - 1);
     }
 
     bool teamStatLine(char* buffer, char* fields[26])
@@ -35,8 +46,8 @@ namespace
 
         for (size_t i = 0; i < 512; ++i) {
             if (buffer[i] == '\n' || buffer[i] == '\0') {
-                buffer[i] == '\0';
-                return fieldIndex == 57;
+                buffer[i] = '\0';
+                return fieldIndex == 25;
             }
             if (buffer[i] == ';' && fieldIndex <= 24) {
                 buffer[i] = '\0';
@@ -53,13 +64,24 @@ namespace
 
     void deserializeTeamStat(Team_t& team, char* fields[26])
     {
-        // TODO
-        team.id = static_cast<i32>(atoi(fields[0]));
         team.stats.gp = atoi(fields[1]);
         team.stats.gf = atoi(fields[2]);
         team.stats.ga = atoi(fields[3]);
         team.stats.sf = atoi(fields[4]);
         team.stats.sa = atoi(fields[5]);
+        team.stats.faceoffPct = atof(fields[6]);
+        team.stats.sb = atoi(fields[7]);
+        team.stats.hit = atoi(fields[9]);
+        team.stats.tka = atoi(fields[10]);
+        team.stats.gva = atoi(fields[11]);
+        team.stats.injuryDay = atoi(fields[12]);
+        team.stats.pimPerGp = atof(fields[13]);
+        team.stats.pp = atoi(fields[14]);
+        team.stats.ppg = atoi(fields[15]);
+        team.stats.sha = atoi(fields[16]);
+        team.stats.sh = atoi(fields[17]);
+        team.stats.ppa = atoi(fields[18]);
+        team.stats.shg = atoi(fields[19]);
     }
 
     bool infoLine(char* buffer, char* fields[15])
@@ -106,7 +128,7 @@ namespace
 
         for (size_t i = 0; i < 512; ++i) {
             if (buffer[i] == '\n' || buffer[i] == '\0') {
-                buffer[i] == '\0';
+                buffer[i] = '\0';
                 return fieldIndex == 57;
             }
             if (buffer[i] == ';' && fieldIndex <= 56) {
@@ -216,15 +238,19 @@ void CsvUtils::load(const char* filePath, char** buffer, size_t& size)
     }
 }
 
-void CsvUtils::interpretTeam(std::unordered_map<i32, i16>& teams,
+void CsvUtils::interpretTeam(std::unordered_map<i32, Team_t>& teams,
                              const char* buffer,
                              size_t size)
 {
     // TODO: avoid creating a copy of a line
-    teams.insert_or_assign(-1, -1);
     size_t bufferIndex = strchr(buffer, '\n') - buffer;
-
     bool isFileFinished = false;
+
+    Team_t freeAgents;
+    freeAgents.id = -1;
+    freeAgents.leagueId = -1;
+    teams.insert_or_assign(freeAgents.id, freeAgents);
+
     while (!isFileFinished) {
         char line[512] = {};
 
@@ -236,24 +262,46 @@ void CsvUtils::interpretTeam(std::unordered_map<i32, i16>& teams,
         std::memcpy(&line, ptrPosition, ptrEndl - ptrPosition + 1);
         line[511] = '\0';
 
-        i32 teamId = 0;
-        i16 leagueId = 0;
-        if (teamLine(line, teamId, leagueId)) {
-            teams.insert_or_assign(teamId, leagueId);
+        Team_t team{};
+        char* fields[20] = {};
+        if (teamLine(line, fields)) {
+            deserializeTeam(team, fields);
+            teams.insert_or_assign(team.id, std::move(team));
         }
         bufferIndex = ptrPosition - buffer;
         isFileFinished = bufferIndex + 1 >= size;
     }
 }
 
-void CsvUtils::interpretTeamStats(std::unordered_map<i32, i16>& teams,
+void CsvUtils::interpretTeamStats(std::unordered_map<i32, Team_t>& teams,
                                   const char* buffer,
                                   size_t size)
 {
-    // TODO
+    size_t bufferIndex = strchr(buffer, '\n') - buffer;
+    bool isFileFinished = false;
+
+    while (!isFileFinished) {
+        char line[512] = {};
+
+        const char* ptrPosition = strchr(buffer + bufferIndex, '\n') + 1;
+        const char* ptrEndl = strchr(ptrPosition, '\n');
+        if (!ptrEndl) {
+            return;
+        }
+        std::memcpy(&line, ptrPosition, ptrEndl - ptrPosition + 1);
+        line[511] = '\0';
+
+        char* fields[18] = {};
+        if (teamStatLine(line, fields)) {
+            i32 id = std::atoi(fields[0]);
+            deserializeTeamStat(teams[id], fields);
+        }
+        bufferIndex = ptrPosition - buffer;
+        isFileFinished = bufferIndex + 1 >= size;
+    }
 }
 
-void CsvUtils::interpretMaster(const std::unordered_map<i32, i16>& teams,
+void CsvUtils::interpretMaster(const std::unordered_map<i32, Team_t>& teams,
                                std::unordered_map<u32, Player_t>& players,
                                const char* buffer,
                                size_t size)
@@ -277,7 +325,7 @@ void CsvUtils::interpretMaster(const std::unordered_map<i32, i16>& teams,
         char* fields[58] = {};
         if (infoLine(line, fields)) {
             deserializeInfo(player, fields);
-            player.info.leagueId = teams.at(player.info.teamId);
+            player.info.leagueId = teams.at(player.info.teamId).leagueId;
             players.insert_or_assign(player.info.id, player);
         }
         bufferIndex = ptrPosition - buffer;

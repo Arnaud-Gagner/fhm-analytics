@@ -11,14 +11,14 @@ namespace CsvUtils
 {
     void load(const char* filePath, char** buffer, size_t& size);
 
-    void interpretTeam(std::unordered_map<i32, i16>& teams,
+    void interpretTeam(std::unordered_map<i32, Team_t>& teams,
                        const char* buffer,
                        size_t size);
-    void interpretTeamStats(std::unordered_map<i32, i16>& teams,
+    void interpretTeamStats(std::unordered_map<i32, Team_t>& teams,
                             const char* buffer,
                             size_t size);
 
-    void interpretMaster(const std::unordered_map<i32, i16>& teams,
+    void interpretMaster(const std::unordered_map<i32, Team_t>& teams,
                          std::unordered_map<u32, Player_t>& players,
                          const char* buffer,
                          size_t size);

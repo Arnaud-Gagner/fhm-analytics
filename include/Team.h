@@ -21,7 +21,7 @@ struct TeamStat_t {
     float pimPerGp = 0;
     u16 pp = 0;
     u16 ppg = 0;
-    u16 ppga = 0;
+    u16 ppa = 0;
     u16 sh = 0;
     u16 shg = 0;
     u16 sha = 0;
@@ -50,10 +50,10 @@ struct CustomTeamStat_t {
 
 struct Team_t {
     i32 id = -2;
+    i16 leagueId = -2;
     char city[32];
     char name[32];
     char abbreviation[3];
-    i16 leagueId = -2;
     TeamStat_t stats{};
     TeamRateStat_t rateStats{};
     CustomTeamStat_t customStats{};

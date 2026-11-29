@@ -72,4 +72,6 @@ void wxMainWindow::askNewFolderPath()
     AppConfig_t config = AppConfig::settings();
     config.folderPath = path;
     AppConfig::validate(config);
+
+    FhmAnalytics::loadGameFiles();
 }

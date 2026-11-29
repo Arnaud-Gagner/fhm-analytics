@@ -6,12 +6,15 @@
 #include "AppConfig.h"
 #include "CsvUtils.h"
 #include "FilterConfig.h"
+#include "Goaltender.h"
 #include "GroupStats.h"
 #include "Player.h"
 
 namespace
 {
+    std::unordered_map<i32, Team_t> UnfilteredTeams{};
     std::unordered_map<u32, Player_t> UnfilteredPlayers{};
+    std::unordered_map<u32, Goaltender_t> UnfilteredGoalies{};
     std::mutex UnfilteredMutex;
 
     std::vector<Player_t> FilteredPlayers = {};
@@ -45,18 +48,26 @@ void FhmAnalytics::init()
 void FhmAnalytics::loadGameFiles()
 {
     std::unique_lock<std::mutex> lock(UnfilteredMutex);
+    UnfilteredTeams.clear();
     UnfilteredPlayers.clear();
 
-    // [AG] get teams
-    std::unordered_map<i32, i16> teams{};
-
+    // [AG] get team info
     char* teamBuffer = nullptr;
     size_t teamSize = 0;
     std::string teamFile = AppConfig::settings().folderPath + "/team_data.csv";
 
     CsvUtils::load(teamFile.c_str(), &teamBuffer, teamSize);
-    CsvUtils::interpretTeam(teams, teamBuffer, teamSize);
+    CsvUtils::interpretTeam(UnfilteredTeams, teamBuffer, teamSize);
     free(teamBuffer);
+
+    // [AG] get team stats info
+    char* teamStatBuffer = nullptr;
+    size_t teamStatSize = 0;
+    std::string teamStatFile = AppConfig::settings().folderPath + "/team_stats.csv";
+
+    CsvUtils::load(teamStatFile.c_str(), &teamStatBuffer, teamStatSize);
+    CsvUtils::interpretTeamStats(UnfilteredTeams, teamStatBuffer, teamStatSize);
+    free(teamStatBuffer);
 
     // [AG] get players info
     char* masterBuffer = nullptr;
@@ -64,7 +75,8 @@ void FhmAnalytics::loadGameFiles()
     std::string masterFile = AppConfig::settings().folderPath + "/player_master.csv";
 
     CsvUtils::load(masterFile.c_str(), &masterBuffer, masterSize);
-    CsvUtils::interpretMaster(teams, UnfilteredPlayers, masterBuffer, masterSize);
+    CsvUtils::interpretMaster(
+      UnfilteredTeams, UnfilteredPlayers, masterBuffer, masterSize);
     free(masterBuffer);
 
     // [AG] get players positions
