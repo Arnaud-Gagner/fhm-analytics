@@ -98,6 +98,16 @@ void FhmAnalytics::loadGameFiles()
     CsvUtils::interpretStats(UnfilteredPlayers, statsBuffer, statsSize);
     free(statsBuffer);
 
+    // [AG] get players stats
+    char* goalieBuffer = nullptr;
+    size_t goalieSize = 0;
+    std::string goalieFile
+      = AppConfig::settings().folderPath + "/player_goalie_stats_rs.csv";
+
+    CsvUtils::load(goalieFile.c_str(), &goalieBuffer, goalieSize);
+    CsvUtils::interpretGoalie(UnfilteredGoalies, goalieBuffer, goalieSize);
+    free(goalieBuffer);
+
     applyFilter();
 }
 
@@ -126,8 +136,18 @@ void FhmAnalytics::applyFilter()
             defense.players.push_back(&player);
         }
     }
+
+    GoalieGroup_t goalies{};
+    for (auto& [id, goalie] : UnfilteredGoalies) {
+        if (goalie.info.leagueId == 0 && goalie.stat.gp >= 10) {
+            Goaltender::calcStats(goalie);
+            goalies.goalies.push_back(&goalie);
+        }
+    }
+
     GroupStats::loadPercentiles(attack);
     GroupStats::loadPercentiles(defense);
+    GroupStats::loadPercentiles(goalies);
 
     FilteredPlayers = {};
     for (Player_t* player : attack.players) {

@@ -8,6 +8,8 @@ struct GoalStats_t {
     u16 mp = 0;
     u16 shot = 0;
     u16 save = 0;
+    float ga = 0;
+    float gaa = 0;
     u8 shutout = 0;
     float svPct = 0.0f;
 };
@@ -25,6 +27,8 @@ struct GoalPercentiles_t {
     u16 mp = 0;
     u16 shot = 0;
     u16 save = 0;
+    float ga = 0;
+    float gaa = 0;
     u8 shutout = 0;
     float svPct = 0.0f;
     float gsaa = 0.0f;
@@ -36,7 +40,7 @@ struct GoalPercentiles_t {
 
 struct Goaltender_t {
     Info_t info{};
-    GoalStats_t stats{};
+    GoalStats_t stat{};
     GoalCalc_t calc{};
     GoalPercentiles_t percentiles{};
 };

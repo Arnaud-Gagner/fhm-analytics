@@ -211,6 +211,18 @@ namespace
         player.stat.fo = atoi(fields[39]);
         player.stat.fow = atoi(fields[40]);
     }
+
+    void deserializeGoalie(Goaltender_t& goalie, char* fields[15])
+    {
+        goalie.stat.gp = atoi(fields[3]);
+        goalie.stat.mp = atoi(fields[4]);
+        goalie.stat.shot = atoi(fields[9]);
+        goalie.stat.save = atoi(fields[10]);
+        goalie.stat.ga = atoi(fields[11]);
+        goalie.stat.gaa = atof(fields[12]);
+        goalie.stat.shutout = atoi(fields[13]);
+        goalie.stat.svPct = atoi(fields[14]);
+    }
 }
 
 void CsvUtils::load(const char* filePath, char** buffer, size_t& size)
@@ -411,6 +423,33 @@ void CsvUtils::updatePlayerTeam(std::unordered_map<u32, Player_t>& players,
         char* fields[58] = {};
         if (infoLine(line, fields)) {
             players[atoi(fields[0])].info.teamId = atoi(fields[1]);
+        }
+        bufferIndex = ptrPosition - buffer;
+        isFileFinished = bufferIndex + 1 >= size;
+    }
+}
+
+void CsvUtils::interpretGoalie(std::unordered_map<u32, Goaltender_t>& goalies,
+                               const char* buffer,
+                               size_t size)
+{
+    size_t bufferIndex = strchr(buffer, '\n') - buffer;
+
+    bool isFileFinished = false;
+    while (!isFileFinished) {
+        char line[512] = {};
+
+        const char* ptrPosition = strchr(buffer + bufferIndex, '\n') + 1;
+        const char* ptrEndl = strchr(ptrPosition, '\n');
+        if (!ptrEndl) {
+            return;
+        }
+        std::memcpy(&line, ptrPosition, ptrEndl - ptrPosition + 1);
+        line[511] = '\0';
+
+        char* fields[15] = {};
+        if (infoLine(line, fields)) {
+            deserializeGoalie(goalies[std::atoi(fields[0])], fields);
         }
         bufferIndex = ptrPosition - buffer;
         isFileFinished = bufferIndex + 1 >= size;

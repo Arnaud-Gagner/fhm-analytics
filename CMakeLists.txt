@@ -14,6 +14,7 @@ set (SOURCES
     src/CsvUtils.cpp
     src/FhmAnalytics.cpp
     src/FilterConfig.cpp
+    src/Goaltender.cpp
     src/GroupStats.cpp
     src/League.cpp
     src/main.cpp
